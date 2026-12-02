@@ -17,7 +17,6 @@ __pycache__/
 
 # C extensions
 *.so
-*.pyd
 
 # Distribution / packaging
 .Python
@@ -240,6 +239,3 @@ node_modules/
 recordings/
 dist/
 build/
-
-# Optional vector model downloads and local database state
-.vector-model-cache/
