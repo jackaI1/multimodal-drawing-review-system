@@ -4,15 +4,6 @@ Audit snapshot: 2026-10-19, fresh CPython 3.12 / macOS arm64 install. Project MI
 
 Install the audited runtime with `pip install -r requirements.txt` (which constrains the full resolution with `requirements-lock.txt`), or tests with `pip install -r requirements-dev.txt`. Other operating systems may add platform-specific dependencies; re-inventory a binary release on its target platform.
 
-## Native extension headers
-
-The optional C++ pixel-comparison extension is built with pybind11 (verified
-with 3.1.0), whose headers use the BSD-3-Clause license. Its unchanged upstream
-[LICENSE](THIRD_PARTY_LICENSES/pybind11/LICENSE) is retained in this repository
-and included in the wheel's license metadata. Source:
-<https://github.com/pybind/pybind11>. CMake and scikit-build-core are build tools;
-they are not runtime requirements of the installed extension.
-
 ## Runtime dependencies
 
 | Component | Version | License / class | Source | Preserved terms |
@@ -607,15 +598,3 @@ Copyright 2019 Kenneth Reitz
 ```
 
 Streamlit’s full release-specific third-party NOTICES is reproduced as a separate [preserved file](THIRD_PARTY_LICENSES/streamlit/upstream/NOTICES) (approximately 0.8–0.9 MB), with its per-component inventory above. Retain that file with distributions.
-
-
-## Optional local page search
-
-The optional `vector` extra uses qdrant-client 1.20.0 and FastEmbed 0.9.1
-(Apache-2.0); the separate Qdrant server image is Apache-2.0. BAAI/bge-small-en-v1.5
-and Qdrant/clip-ViT-B-32-vision model weights are downloaded on first use under
-their model-card MIT terms. These optional dependencies and model weights are not
-embedded in this repository or its Windows installer. See the upstream
-[Qdrant](https://github.com/qdrant/qdrant),
-[client](https://github.com/qdrant/qdrant-client), and
-[FastEmbed](https://github.com/qdrant/fastembed) licenses and model cards.

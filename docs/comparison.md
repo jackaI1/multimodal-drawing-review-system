@@ -45,6 +45,7 @@ How sheets are matched, changes are checked and reports are produced.
    before/after crops, CSV findings and an annotated PDF.
    [`redlinecheck/project.py`](../redlinecheck/project.py) handles multiple input
    files, matching files one-to-one before comparing sheets.
+
 ## Design decisions and trade-offs
 
 - Conservative verification keeps an unreadable correction in the queue. It
@@ -63,6 +64,7 @@ How sheets are matched, changes are checked and reports are produced.
 
 Configuration and defaults are in
 [`redlinecheck/config.py`](../redlinecheck/config.py).
+
 ## Results and evaluation
 
 Reported real-world use: revision checking went from 2 hours to 30 minutes during
@@ -82,75 +84,15 @@ text limitation. [`tests/test_pipeline_parity.py`](../tests/test_pipeline_parity
 checks the CLI exports and eight generated scenarios. Its
 `test_four_film_verdicts_end_to_end_with_real_ocr` exercises real OCR on a
 separate synthetic sheet. No detection-accuracy percentage is established.
-## C++17 pixel comparison
 
-`pip install .` builds the optional pybind11 extension with CMake and
-scikit-build-core. A C++17 compiler is required (Apple Command Line Tools on
-macOS, or GCC/Clang on Linux); build dependencies are installed automatically.
-Use `pip install -e '.[test]'` when developing from this checkout. Installation
-includes the existing Streamlit UI dependencies.
-
-Use the editable install when running `comparator.py`, the benchmark or tests
-from this checkout: the source package otherwise shadows the installed wheel.
-A regular `pip install .` compiles and installs the native wheel for imports
-outside the checkout, including `python -m redlinecheck` from another directory.
-
-The extension accelerates the repeated shifted-XOR search used to compare
-callout interiors and suppress moved drawing content. It counts differing ink
-pixels for every small circular shift, matching the previous NumPy implementation
-exactly. It releases the Python GIL, uses a single native thread and avoids
-allocating rolled images. Density thresholds and review states are unchanged.
-
-Source-only use with `pip install -r requirements.txt` automatically uses the
-Python/NumPy fallback. To install without a compiler explicitly:
-
-```sh
-python -m pip install . -Ccmake.define.REDLINECHECK_BUILD_CPP=OFF
-```
-
-Use `REDLINECHECK_PIXEL_BACKEND=python` to force fallback during a comparison;
-`cpp` requires the extension and fails clearly if it is missing. The default is
-`auto`. Check availability with
-`python -c 'from redlinecheck._pixels import NATIVE_AVAILABLE; print(NATIVE_AVAILABLE)'`.
-
-### Reproducible benchmark
-
-[`benchmarks/benchmark_pixels.py`](../benchmarks/benchmark_pixels.py) generates a
-seeded synthetic drawing pair, applies a shift and a real edit, asserts identical
-results, warms both implementations and alternates timing order. Timings include
-dispatch and input normalization, excluding fixture generation and compilation.
-The Python baseline is the existing vectorized NumPy roll/XOR loop.
-
-```sh
-python -m pip install -e .
-python benchmarks/benchmark_pixels.py --size 128 --radius 3 --repeat 9
-python benchmarks/benchmark_pixels.py --size 512 --radius 3 --repeat 9
-```
-
-Measured on Apple M5 Pro, macOS arm64 (Darwin 27.0.0), CPython 3.12.14,
-NumPy 2.5.4, Apple Clang Release build, on 2026-11-03:
-
-| Synthetic mask pair | Python/NumPy median | C++17 median | Kernel speedup |
-| --- | ---: | ---: | ---: |
-| 128 × 128, radius 3 | 0.289 ms | 0.070 ms | 4.12× |
-| 512 × 512, radius 3 | 1.500 ms | 1.358 ms | 1.10× |
-
-Both backends return exactly **24 differing pixels** after the best shift.
-Small crops benefit most because the Python path allocates temporary arrays for
-each shift. These are comparison-kernel measurements, not whole-PDF speedups;
-results vary by CPU, crop size and radius. Only generated synthetic masks are used.
 ## Testing
 
 ```sh
-python -m pip install -r requirements-dev.txt
-python -m pip install -e .
+python -m pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite includes the original 84 regressions plus 45 pixel-comparison and
-benchmark tests. Native-only checks are skipped when the extension is absent;
-CI requires a successful native import before running the full native suite.
-It groups:
+The suite has 84 regression tests. It groups:
 
 - Sequence scoring, weak-match rejection and inserted/dropped pages in
   [`tests/test_prematch_align.py`](../tests/test_prematch_align.py).
@@ -160,13 +102,11 @@ It groups:
 - Generated PDF pipelines, DPI scaling, boilerplate, real OCR and report files in
   [`tests/test_pipeline_parity.py`](../tests/test_pipeline_parity.py).
 - File-name matching in [`tests/test_project_naming.py`](../tests/test_project_naming.py).
-- Exact C++/Python counts, circular boundaries, empty/tiny and strided masks,
-  read-only/noncanonical boolean storage, fallback and both comparison consumers
-  in [`tests/test_pixels.py`](../tests/test_pixels.py).
 
 The model-response tests use controlled responses; they do not measure live
 vision-model quality. The real OCR test is skipped if Tesseract is unavailable.
 PyMuPDF may emit upstream SWIG deprecation warnings.
+
 ## Limitations and known issues
 
 - Synthetic regressions demonstrate specific behaviours, not general accuracy on
